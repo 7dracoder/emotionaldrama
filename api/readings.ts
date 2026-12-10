@@ -1,6 +1,5 @@
-import { MOODS, type Mood } from '../src/shared/emotion'
-import { GUIDES, TONES, type Tone } from '../src/shared/guides'
-import { rest } from './supabase'
+import { openingLine } from './_lib/lines.js'
+import { rest } from './_lib/supabase.js'
 
 type Body = {
   mood?: string
@@ -8,14 +7,6 @@ type Body = {
   share?: number
   intensity?: number
   source?: string
-}
-
-function isMood(value: string): value is Mood {
-  return (MOODS as readonly string[]).includes(value)
-}
-
-function isTone(value: string): value is Tone {
-  return (TONES as readonly string[]).includes(value)
 }
 
 function clamp01(value: unknown): number {
@@ -42,13 +33,14 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: 'bad json' }, { status: 400 })
   }
-  if (!body.mood || !body.tone || !isMood(body.mood) || !isTone(body.tone))
+  const line = body.mood && body.tone ? openingLine(body.mood, body.tone) : null
+  if (!line)
     return Response.json({ error: 'unknown mood or tone' }, { status: 400 })
   const source = body.source === 'live' ? 'live' : 'demo'
   const row = {
     mood: body.mood,
     tone: body.tone,
-    line: GUIDES[body.mood].open[body.tone],
+    line,
     share: clamp01(body.share),
     intensity: clamp01(body.intensity),
     source,
